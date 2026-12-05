@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de precio de venta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool used at the counter, exact and quick
+   IDEA a price tag / shelf label: the cost goes in, the label price comes out
+   PICTURE the live price drawn huge, with a stacked bar showing what the price is made of
+   COLOUR white ground, black ink, signal red for the final price, one grey for cost
+   TYPE Archivo wide 800 for figures + Archivo for text
+   LAYOUT laptop: inputs left, result right; phone: title, result, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#111,#f2f2f2);--soft:light-dark(#ececec,#262626);--red:light-dark(#e4002b,#ff4d5e);--grey:light-dark(#9a9a9a,#6d6d6d);--blue:light-dark(#2b5fd9,#6f97ff);--amber:light-dark(#c98a00,#f0b429)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header.band{border-top:10px solid var(--red);padding-bottom:0}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;font-stretch:112%;font-weight:800;margin:0 0 6px;text-wrap:balance}
+.lede{color:var(--mute);margin:0;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);align-items:start}
+.panel{border-top:3px solid var(--line);padding-top:18px}
+.field{margin-bottom:22px}
+.field>label,.lab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:600;margin-bottom:8px}
+.lab small,.field>label small{font-weight:400;color:var(--mute);font-size:14px}
+.money{display:flex;align-items:center;border:2px solid var(--line);height:64px;padding:0 14px;gap:8px}
+.money span{font-size:24px;font-weight:700;color:var(--mute)}
+.money input{border:0;background:none;color:var(--ink);font:800 30px/1 Archivo,sans-serif;font-stretch:112%;width:100%;outline:none;font-variant-numeric:tabular-nums}
+.money:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.pct{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:14px;align-items:center}
+.num{display:flex;align-items:center;border:2px solid var(--line);height:44px;padding:0 8px}
+.num input{border:0;background:none;color:var(--ink);font:700 18px Archivo,sans-serif;width:100%;text-align:right;outline:none}
+.num b{color:var(--mute);margin-left:4px}
+.num:focus-within{outline:3px solid var(--red);outline-offset:2px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:linear-gradient(var(--c),var(--c)) 0/var(--p,0%) 100% no-repeat,var(--soft)}
+input[type=range]::-moz-range-track{height:6px;background:var(--soft)}
+input[type=range]::-moz-range-progress{height:6px;background:var(--c)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;background:var(--bg);border:4px solid var(--c);border-radius:50%}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--bg);border:4px solid var(--c);border-radius:50%}
+input[type=range]:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button,.seg button,.btn{font:600 15px Archivo,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);min-height:40px;padding:0 12px;cursor:pointer}
+.chips button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips button:hover,.seg button:hover,.btn:hover{background:var(--soft)}
+.chips button[aria-pressed=true]:hover,.seg button[aria-pressed=true]:hover{background:var(--ink)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr}
+.seg button{min-height:44px;line-height:1.2;padding:6px 10px}
+.seg button+button{border-left:0}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+select{width:100%;height:44px;font:600 16px Archivo,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);padding:0 8px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.res{position:sticky;top:16px}
+.tag{border:3px solid var(--line);padding:clamp(18px,3vw,30px)}
+.tag .k{font-weight:600;color:var(--mute);margin:0}
+.big{font:800 clamp(52px,9vw,104px)/1 Archivo,sans-serif;font-stretch:118%;letter-spacing:-.03em;color:var(--red);margin:6px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.sub{margin:0;color:var(--mute)}
+.sub b{color:var(--ink);white-space:nowrap}
+.bar{display:flex;height:34px;margin:22px 0 10px;background:var(--soft)}
+.bar i{display:block;height:100%;transition:width .35s ease}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin:0 0 6px;padding:0;list-style:none}
+.legend li::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+td{padding:9px 0;border-bottom:1px solid var(--soft)}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+tr.tot td{border-top:2px solid var(--line);border-bottom:0;font-weight:800;font-size:18px}
+tr.tot td:last-child{color:var(--red)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-top:18px}
+.kpis div{border-top:2px solid var(--line);padding-top:6px}
+.kpis span{display:block;font-size:14px;color:var(--mute)}
+.kpis b{font:800 24px Archivo,sans-serif;font-stretch:112%;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+.btn.main{background:var(--ink);color:var(--bg)}
+.btn.main:hover{background:var(--red);border-color:var(--red)}
+#msg{font-size:14px;color:var(--mute)}
+.warn{color:var(--red);font-weight:600;margin:8px 0 0;font-size:15px}
+details{margin-top:28px;border-top:3px solid var(--line);padding-top:12px}
+summary{font-weight:700;cursor:pointer;min-height:32px}
+details p{color:var(--mute);max-width:70ch}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.res{position:static;order:-1}}
+@media(max-width:600px){.row2{grid-template-columns:minmax(0,1fr)}.pct{grid-template-columns:minmax(0,1fr) 84px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Precio de venta al público</h1>
+  <p class="lede">Ingresá el costo, elegí gastos administrativos y utilidad, y obtené el precio final con su desglose.</p>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+  <section class="panel" aria-label="Datos">
+    <div class="field">
+      <label for="costo">Costo del producto <small>sin impuestos</small></label>
+      <div class="money"><span>$</span><input id="costo" inputmode="decimal" autocomplete="off" value="12500"></div>
+    </div>
+
+    <div class="field">
+      <div class="lab"><span id="lg">Gastos administrativos</span><small>%</small></div>
+      <div class="pct">
+        <input type="range" id="gR" min="0" max="60" step="0.5" style="--c:var(--amber)" aria-labelledby="lg">
+        <div class="num"><input id="gN" inputmode="decimal" aria-labelledby="lg"><b>%</b></div>
+      </div>
+      <div class="chips" data-for="g"></div>
+    </div>
+
+    <div class="field">
+      <div class="lab"><span id="lu">Utilidad</span><small>%</small></div>
+      <div class="pct">
+        <input type="range" id="uR" min="0" max="150" step="0.5" style="--c:var(--blue)" aria-labelledby="lu">
+        <div class="num"><input id="uN" inputmode="decimal" aria-labelledby="lu"><b>%</b></div>
+      </div>
+      <div class="chips" data-for="u"></div>
+    </div>
+
+    <div class="field">
+      <div class="lab"><span>Forma de calcular los porcentajes</span></div>
+      <div class="seg" role="group" aria-label="Método">
+        <button type="button" id="mC" aria-pressed="true">Sobre el costo<br><small>recargo</small></button>
+        <button type="button" id="mP" aria-pressed="false">Sobre el precio<br><small>margen</small></button>
+      </div>
+      <p class="hint" id="mHint"></p>
+    </div>
+
+    <div class="row2 field">
+      <div>
+        <label class="chk"><input type="checkbox" id="ivaOn"> Sumar IVA</label>
+        <div class="num"><input id="iva" inputmode="decimal" value="21" aria-label="Tasa de IVA"><b>%</b></div>
+      </div>
+      <div>
+        <label for="red" class="lab" style="min-height:44px;align-items:center;margin:0">Redondeo</label>
+        <select id="red">
+          <option value="0">Sin redondeo</option>
+          <option value="1">Al entero</option>
+          <option value="10">A $10</option>
+          <option value="100">A $100</option>
+          <option value="99">Terminar en 99</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="res" aria-live="polite" aria-label="Resultado">
+    <div class="tag">
+      <p class="k" id="pvpLab">Precio de venta al público</p>
+      <p class="big" id="pvp">$0</p>
+      <p class="sub">Costo <b id="sCosto"></b> · ganancia neta <b id="sGan"></b></p>
+      <div class="bar" id="bar"></div>
+      <ul class="legend" id="legend"></ul>
+      <table><tbody id="tb"></tbody></table>
+      <p class="warn" id="warn" hidden></p>
+      <div class="kpis">
+        <div><span>Recargo total s/ costo</span><b id="kMk"></b></div>
+        <div><span>Margen s/ precio neto</span><b id="kMg"></b></div>
+        <div><span>Coeficiente</span><b id="kCo"></b></div>
+      </div>
+      <div class="acts">
+        <button class="btn main" type="button" id="copy">Copiar precio</button>
+        <button class="btn" type="button" id="copyAll">Copiar desglose</button>
+        <button class="btn" type="button" id="reset">Restablecer</button>
+        <span id="msg" role="status"></span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <details>
+    <summary>Cómo se calcula</summary>
+    <p><b>Sobre el costo (recargo):</b> primero se suman los gastos administrativos al costo; luego la utilidad se aplica sobre ese subtotal. Precio neto = costo × (1 + gastos) × (1 + utilidad).</p>
+    <p><b>Sobre el precio (margen):</b> gastos y utilidad son porcentajes del precio neto de venta. Precio neto = costo ÷ (1 − gastos − utilidad). Da precios más altos con los mismos porcentajes, y la suma de ambos debe ser menor a 100 %.</p>
+    <p>Si activás el IVA se agrega al precio neto. El redondeo ajusta el precio final y la diferencia se suma o resta a la utilidad.</p>
+  </details>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DEF={costo:"12500",g:10,u:30,m:"c",ivaOn:false,iva:21,red:"0"};
+const PRE={g:[5,8,10,15,20],u:[15,25,30,40,50,100]};
+let st={...DEF};
+try{Object.assign(st,JSON.parse(localStorage.getItem("pvp-calc")||"{}"))}catch(e){}
+const fmt=new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",minimumFractionDigits:2,maximumFractionDigits:2});
+const money=v=>fmt.format(v).replace("ARS","$").replace(/ /g," ");
+const pc=v=>(Math.round(v*10)/10).toLocaleString("es-AR")+" %";
+const parse=s=>{s=String(s).trim().replace(/\s|\$/g,"");if(s.includes(",")){s=s.replace(/\./g,"").replace(",",".")}else if((s.match(/\./g)||[]).length>1||/\.\d{3}$/.test(s)){s=s.replace(/\./g,"")}const n=parseFloat(s);return isFinite(n)?n:NaN};
+
+document.querySelectorAll(".chips").forEach(c=>{const k=c.dataset.for;c.innerHTML=PRE[k].map(v=>`<button type="button" data-v="${v}">${v} %</button>`).join("")});
+
+function sync(){
+  $("costo").value!==st.costo&&document.activeElement!==$("costo")&&($("costo").value=st.costo);
+  for(const k of ["g","u"]){
+    const r=$(k+"R");r.value=st[k];r.style.setProperty("--p",Math.min(100,st[k]/r.max*100)+"%");
+    if(document.activeElement!==$(k+"N"))$(k+"N").value=String(st[k]).replace(".",",");
+    document.querySelectorAll(`.chips[data-for=${k}] button`).forEach(b=>b.setAttribute("aria-pressed",+b.dataset.v===+st[k]));
+  }
+  $("mC").setAttribute("aria-pressed",st.m==="c");$("mP").setAttribute("aria-pressed",st.m==="p");
+  $("mHint").textContent=st.m==="c"?"Los gastos se suman al costo y la utilidad se aplica sobre ese subtotal.":"Gastos y utilidad son porcentajes del precio neto de venta.";
+  $("ivaOn").checked=st.ivaOn;$("iva").disabled=!st.ivaOn;
+  if(document.activeElement!==$("iva"))$("iva").value=String(st.iva).replace(".",",");
+  $("red").value=st.red;
+}
+
+let last=null;
+function calc(){
+  const c=parse(st.costo),g=st.g/100,u=st.u/100,iv=st.ivaOn?st.iva/100:0;
+  const w=$("warn");w.hidden=true;
+  if(!(c>0)){show(null,"Ingresá un costo mayor a cero.");return}
+  let gas,uti,neto;
+  if(st.m==="c"){gas=c*g;uti=(c+gas)*u;neto=c+gas+uti}
+  else{if(g+u>=1){show(null,"Con margen sobre el precio, gastos + utilidad deben sumar menos de 100 %.");return}
+    neto=c/(1-g-u);gas=neto*g;uti=neto*u}
+  let ivaM=neto*iv,fin=neto+ivaM,r=+st.red,raw=fin;
+  if(r===1)fin=Math.round(fin);else if(r===10||r===100)fin=Math.round(fin/r)*r;else if(r===99)fin=Math.max(99,Math.ceil((raw-99)/100)*100+99);
+  const adj=(fin-raw)/(1+iv);
+  uti+=adj;neto+=adj;ivaM=neto*iv;
+  show({c,gas,uti,neto,ivaM,fin,adj});
+}
+
+function show(d,err){
+  last=d;
+  if(!d){$("pvp").textContent="—";["sCosto","sGan","kMk","kMg","kCo"].forEach(i=>$(i).textContent="—");$("tb").innerHTML="";$("bar").innerHTML="";$("legend").innerHTML="";const w=$("warn");w.textContent=err;w.hidden=false;return}
+  $("pvp").textContent=money(d.fin);
+  $("pvpLab").textContent=st.ivaOn?"Precio de venta al público, IVA incluido":"Precio de venta al público, sin IVA";
+  $("sCosto").textContent=money(d.c);$("sGan").textContent=money(d.uti);
+  const parts=[["Costo",d.c,"var(--grey)"],["Gastos administrativos",d.gas,"var(--amber)"],["Utilidad",d.uti,"var(--blue)"]];
+  if(st.ivaOn)parts.push(["IVA",d.ivaM,"var(--red)"]);
+  $("bar").innerHTML=parts.map(p=>`<i style="width:${Math.max(0,p[1]/d.fin*100)}%;background:${p[2]}" title="${p[0]}"></i>`).join("");
+  $("legend").innerHTML=parts.map(p=>`<li style="--c:${p[2]}">${p[0]} ${pc(p[1]/d.fin*100)}</li>`).join("");
+  const rows=[["Costo",d.c],[`Gastos administrativos (${pc(st.g)}${st.m==="c"?" s/ costo":" s/ precio"})`,d.gas],[`Utilidad (${pc(st.u)}${st.m==="c"?" s/ costo + gastos":" s/ precio"})`,d.uti-d.adj]];
+  if(Math.abs(d.adj)>0.004)rows.push(["Ajuste por redondeo",d.adj]);
+  rows.push(["Precio neto",d.neto]);
+  if(st.ivaOn)rows.push([`IVA (${pc(st.iva)})`,d.ivaM]);
+  $("tb").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${money(r[1])}</td></tr>`).join("")+`<tr class="tot"><td>Precio final</td><td>${money(d.fin)}</td></tr>`;
+  $("kMk").textContent=pc((d.neto/d.c-1)*100);
+  $("kMg").textContent=pc(d.uti/d.neto*100);
+  $("kCo").textContent=(d.fin/d.c).toLocaleString("es-AR",{maximumFractionDigits:4});
+}
+
+function upd(){sync();calc();try{localStorage.setItem("pvp-calc",JSON.stringify(st))}catch(e){}}
+
+$("costo").addEventListener("input",e=>{st.costo=e.target.value;upd()});
+for(const k of ["g","u"]){
+  $(k+"R").addEventListener("input",e=>{st[k]=+e.target.value;upd()});
+  $(k+"N").addEventListener("input",e=>{const v=parse(e.target.value);if(v>=0){st[k]=v;upd()}});
+  $(k+"N").addEventListener("blur",()=>sync());
+  document.querySelector(`.chips[data-for=${k}]`).addEventListener("click",e=>{const b=e.target.closest("button");if(b){st[k]=+b.dataset.v;upd()}});
+}
+$("mC").addEventListener("click",()=>{st.m="c";upd()});
+$("mP").addEventListener("click",()=>{st.m="p";upd()});
+$("ivaOn").addEventListener("change",e=>{st.ivaOn=e.target.checked;upd()});
+$("iva").addEventListener("input",e=>{const v=parse(e.target.value);if(v>=0){st.iva=v;upd()}});
+$("red").addEventListener("change",e=>{st.red=e.target.value;upd()});
+$("reset").addEventListener("click",()=>{st={...DEF};$("costo").value=st.costo;upd();say("Valores restablecidos")});
+
+let t;function say(s){$("msg").textContent=s;clearTimeout(t);t=setTimeout(()=>$("msg").textContent="",2500)}
+async function cp(txt){try{await navigator.clipboard.writeText(txt);say("Copiado")}catch(e){say("No se pudo copiar")}}
+$("copy").addEventListener("click",()=>{if(last)cp(money(last.fin))});
+$("copyAll").addEventListener("click",()=>{if(!last)return;cp([...$("tb").rows].map(r=>r.cells[0].textContent+": "+r.cells[1].textContent).join("\n"))});
+
+$("costo").value=st.costo;
+upd();
+}
+</script>
+</body>
+</html>
